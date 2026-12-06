@@ -1,0 +1,13 @@
+{
+  "itemGroup.sugoinemui": "Example Mod Tab",
+  "block.sugoinemui.example_block": "Example Block",
+  "item.sugoinemui.example_item": "Example Item",
+
+  "sugoinemui.configuration.title": "sugoi:nemui Configs",
+  "sugoinemui.configuration.section.sugoinemui.common.toml": "sugoi:nemui Configs",
+  "sugoinemui.configuration.section.sugoinemui.common.toml.title": "sugoi:nemui Configs",
+  "sugoinemui.configuration.items": "Item List",
+  "sugoinemui.configuration.logDirtBlock": "Log Dirt Block",
+  "sugoinemui.configuration.magicNumberIntroduction": "Magic Number Text",
+  "sugoinemui.configuration.magicNumber": "Magic Number"
+}
