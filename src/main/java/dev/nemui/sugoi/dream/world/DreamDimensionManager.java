@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.apache.commons.io.FileUtils;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -88,11 +89,11 @@ public final class DreamDimensionManager {
      */
     private static final ChunkProgressListener NO_OP_PROGRESS = new ChunkProgressListener() {
         @Override
-        public void updateSpawnPos(ChunkPos center) {
+        public void updateSpawnPos(@NotNull ChunkPos center) {
         }
 
         @Override
-        public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {
+        public void onStatusChange(@NotNull ChunkPos pos, @Nullable ChunkStatus status) {
         }
 
         @Override
