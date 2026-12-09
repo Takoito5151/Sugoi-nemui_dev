@@ -4,8 +4,6 @@ import dev.nemui.sugoi.dream.data.DreamData;
 import dev.nemui.sugoi.dream.data.DreamEntry;
 import dev.nemui.sugoi.dream.registry.DreamTerrainRegistry;
 import dev.nemui.sugoi.dream.terrain.DreamTerrain;
-import dev.nemui.sugoi.dream.world.DreamSavedData;
-import dev.nemui.sugoi.dream.world.MinecraftServerAccess;
 import dev.nemui.sugoi.sugoinemui;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -35,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.apache.commons.io.FileUtils;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -90,11 +89,11 @@ public final class DreamDimensionManager {
      */
     private static final ChunkProgressListener NO_OP_PROGRESS = new ChunkProgressListener() {
         @Override
-        public void updateSpawnPos(ChunkPos center) {
+        public void updateSpawnPos(@NotNull ChunkPos center) {
         }
 
         @Override
-        public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {
+        public void onStatusChange(@NotNull ChunkPos pos, @Nullable ChunkStatus status) {
         }
 
         @Override
@@ -121,7 +120,7 @@ public final class DreamDimensionManager {
      * このキーが夢ディメンションなら true。
      */
     public static boolean isDreamDimension(ResourceKey<Level> key) {
-        return key.location().getNamespace().equals(sugoinemui.MOD_ID)
+        return key.location().getNamespace().equals(sugoinemui.MODID)
                 && key.location().getPath().startsWith(LEVEL_PATH_PREFIX);
     }
 
@@ -303,7 +302,7 @@ public final class DreamDimensionManager {
         Path root = MinecraftServerAccess.storage(server).getLevelPath(LevelResource.ROOT);
         Path dir = DimensionType.getStorageFolder(levelKey(dreamId), root).normalize();
         // 安全確認: 必ず world/dimensions/sugoinemui/ の配下だけを消す(誤って別のデータを消さないため)
-        Path allowed = root.resolve("dimensions").resolve(sugoinemui.MOD_ID).normalize();
+        Path allowed = root.resolve("dimensions").resolve(sugoinemui.MODID).normalize();
         if (!dir.startsWith(allowed) || dir.equals(allowed)) {
             sugoinemui.LOGGER.error("[Dream] 想定外のパスのため削除を中止しました: {}", dir);
             return;

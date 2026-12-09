@@ -16,7 +16,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class DreamRegistries {
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> CHUNK_GENERATORS =
-            DeferredRegister.create(Registries.CHUNK_GENERATOR, sugoinemui.MOD_ID);
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, sugoinemui.MODID);
 
     public static final DeferredHolder<MapCodec<? extends ChunkGenerator>, MapCodec<DreamChunkGenerator>> DREAM_GENERATOR =
             CHUNK_GENERATORS.register("dream", () -> DreamChunkGenerator.CODEC);

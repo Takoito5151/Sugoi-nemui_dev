@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * サーバーのライフサイクルに夢ディメンションを結びつけるイベント処理。
  * ここは基本的に編集不要。
  */
-@EventBusSubscriber(modid = sugoinemui.MOD_ID)
+@EventBusSubscriber(modid = sugoinemui.MODID)
 public final class DreamServerEvents {
     private DreamServerEvents() {
     }
