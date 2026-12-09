@@ -37,7 +37,7 @@ import java.util.UUID;
  * そのため、同じコマンドを再実行すると同じ夢に戻れる(永続化・再起動復元のテストに使える)。
  * tag に "none" を指定する、または省略するとタグなしになる。
  */
-@EventBusSubscriber(modid = sugoinemui.MOD_ID)
+@EventBusSubscriber(modid = sugoinemui.MODID)
 public final class DreamCommands {
     private DreamCommands() {
     }
