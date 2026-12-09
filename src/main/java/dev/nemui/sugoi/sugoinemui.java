@@ -3,6 +3,9 @@ package dev.nemui.sugoi;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
+import dev.nemui.sugoi.dream.content.DreamContent;
+import dev.nemui.sugoi.dream.world.DreamRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -31,6 +34,13 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+/**
+ * Sugoi:nemui のエントリポイント。
+ * <p>
+ * ここでは「レジストリの登録」と「夢コンテンツ(地形・ルール)の初期登録」だけを行う。
+ * 新しい地形やルールを足したいときは、このクラスではなく
+ * {@link DreamContent} を編集すること。
+ */
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(sugoinemui.MODID)
 public class sugoinemui {
@@ -69,6 +79,8 @@ public class sugoinemui {
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
 
+        // Register from DreamRegistries
+        DreamRegistries.register(modEventBus);
         // Register the Deferred Register to the mod event bus so blocks get registered
         BLOCKS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so items get registered
@@ -91,6 +103,7 @@ public class sugoinemui {
     private void commonSetup(FMLCommonSetupEvent event) {
         // Some common setup code
         LOGGER.info("HELLO FROM COMMON SETUP");
+        event.enqueueWork(DreamContent::bootstrap);
 
         if (Config.LOG_DIRT_BLOCK.getAsBoolean()) {
             LOGGER.info("DIRT BLOCK >> {}", BuiltInRegistries.BLOCK.getKey(Blocks.DIRT));
@@ -100,6 +113,7 @@ public class sugoinemui {
 
         Config.ITEM_STRINGS.get().forEach((item) -> LOGGER.info("ITEM >> {}", item));
     }
+
 
     // Add the example block item to the building blocks tab
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
@@ -113,5 +127,13 @@ public class sugoinemui {
     public void onServerStarting(ServerStartingEvent event) {
         // Do something when the server starts
         LOGGER.info("HELLO from server starting");
+    }
+
+
+    /**
+     * sugoinemui:xxx 形式の ResourceLocation を作るショートカット。
+     */
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 }
