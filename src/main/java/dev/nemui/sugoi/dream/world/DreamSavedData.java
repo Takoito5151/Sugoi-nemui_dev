@@ -2,6 +2,7 @@ package dev.nemui.sugoi.dream.world;
 
 import dev.nemui.sugoi.dream.data.DreamData;
 import dev.nemui.sugoi.dream.data.DreamEntry;
+import dev.nemui.sugoi.dream.status.DreamStatus;
 import dev.nemui.sugoi.sugoinemui;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -52,10 +53,30 @@ public class DreamSavedData extends SavedData {
     }
 
     public DreamEntry put(UUID id, DreamData data, long gameTime) {
-        DreamEntry entry = new DreamEntry(id, data, gameTime);
+        return put(id, data, gameTime, DreamStatus.EMPTY);
+    }
+
+    public DreamEntry put(UUID id, DreamData data, long gameTime, DreamStatus status) {
+        DreamEntry entry = new DreamEntry(id, data, gameTime, status);
         entries.put(id, entry);
         setDirty();
         return entry;
+    }
+
+    /**
+     * 現在適用中のステータス(sky など)を差し替える。DreamData(夢の同一性)は変えない。
+     * 変更があれば保存対象にする。
+     *
+     * @return 更新後のエントリ(夢が存在しなければ empty)
+     */
+    public Optional<DreamEntry> updateStatus(UUID id, DreamStatus status) {
+        DreamEntry old = entries.get(id);
+        if (old == null) return Optional.empty();
+        if (old.status().equals(status)) return Optional.of(old); // 変化なしなら保存しない
+        DreamEntry updated = old.withStatus(status);
+        entries.put(id, updated);
+        setDirty();
+        return Optional.of(updated);
     }
 
     /**
