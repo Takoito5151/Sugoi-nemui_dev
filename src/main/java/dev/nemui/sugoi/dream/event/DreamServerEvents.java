@@ -4,13 +4,16 @@ import dev.nemui.sugoi.dream.registry.DreamRuleRegistry;
 import dev.nemui.sugoi.dream.rule.DreamModifier;
 import dev.nemui.sugoi.dream.world.DreamDimensionManager;
 import dev.nemui.sugoi.dream.world.DreamSavedData;
+import dev.nemui.sugoi.dream.world.DreamTickWatchdog;
 import dev.nemui.sugoi.sugoinemui;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -40,6 +43,17 @@ public final class DreamServerEvents {
     @SubscribeEvent
     public static void onServerTickPost(ServerTickEvent.Post event) {
         DreamDimensionManager.runPending(event.getServer());
+        DreamTickWatchdog.check(event.getServer());
+    }
+
+    /**
+     * 夢ワールドの tick が実際に回っていることの確認用(DreamTickWatchdog に通知する)。
+     */
+    @SubscribeEvent
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level && DreamDimensionManager.isDreamDimension(level.dimension())) {
+            DreamTickWatchdog.onLevelTicked(level.dimension());
+        }
     }
 
     /**

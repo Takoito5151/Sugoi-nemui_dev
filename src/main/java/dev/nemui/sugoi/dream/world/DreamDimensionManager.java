@@ -3,7 +3,9 @@ package dev.nemui.sugoi.dream.world;
 import dev.nemui.sugoi.dream.data.DreamData;
 import dev.nemui.sugoi.dream.data.DreamEntry;
 import dev.nemui.sugoi.dream.registry.DreamTerrainRegistry;
+import dev.nemui.sugoi.dream.status.DreamStatus;
 import dev.nemui.sugoi.dream.terrain.DreamTerrain;
+import dev.nemui.sugoi.network.DreamSkySync;
 import dev.nemui.sugoi.sugoinemui;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -33,7 +35,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.apache.commons.io.FileUtils;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -89,11 +90,11 @@ public final class DreamDimensionManager {
      */
     private static final ChunkProgressListener NO_OP_PROGRESS = new ChunkProgressListener() {
         @Override
-        public void updateSpawnPos(@NotNull ChunkPos center) {
+        public void updateSpawnPos(ChunkPos center) {
         }
 
         @Override
-        public void onStatusChange(@NotNull ChunkPos pos, @Nullable ChunkStatus status) {
+        public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {
         }
 
         @Override
@@ -150,6 +151,20 @@ public final class DreamDimensionManager {
      * @param requested 新規作成時に使う設計図
      */
     public static ServerLevel getOrCreate(MinecraftServer server, UUID dreamId, DreamData requested) {
+        return getOrCreate(server, dreamId, requested, null);
+    }
+
+    /**
+     * {@link #getOrCreate(MinecraftServer, UUID, DreamData)} に「現在適用するステータス(sky など)」を加えた版。
+     * <p>
+     * <b>ステータスは夢の同一性に含まれない</b>。ディメンションが既にあっても、status が null でなければ
+     * 現在のステータスを status で置き換える(中にいるプレイヤーのクライアントにも自動で同期される)。
+     * status が null なら、保存済みのステータスをそのまま維持する。
+     *
+     * @param status 適用するステータス。null なら変更しない(空にしたいときは DreamStatus.EMPTY)
+     */
+    public static ServerLevel getOrCreate(MinecraftServer server, UUID dreamId, DreamData requested,
+                                          @Nullable DreamStatus status) {
         requireServerThread(server);
         DreamSavedData saved = DreamSavedData.get(server);
         DreamEntry entry = saved.find(dreamId).orElseGet(() -> {
@@ -158,7 +173,25 @@ public final class DreamDimensionManager {
             return saved.put(dreamId, data, server.overworld().getGameTime());
         });
         ServerLevel loaded = server.getLevel(levelKey(dreamId));
-        return loaded != null ? loaded : loadLevel(server, entry);
+        ServerLevel level = loaded != null ? loaded : loadLevel(server, entry);
+        if (status != null) applyStatus(server, dreamId, status);
+        return level;
+    }
+
+    /**
+     * 夢の「現在適用中ステータス」(sky など)を更新し、その夢の中にいる全プレイヤーへ同期する。
+     * 夢ディメンション自体(地形・保存データ)は変わらない。ベッド側が sky を再抽選したときなどに呼ぶ。
+     *
+     * @return 更新できたら true(その夢が存在しなければ false)
+     */
+    public static boolean applyStatus(MinecraftServer server, UUID dreamId, DreamStatus status) {
+        requireServerThread(server);
+        boolean exists = DreamSavedData.get(server).updateStatus(dreamId, status).isPresent();
+        if (exists) {
+            ServerLevel level = server.getLevel(levelKey(dreamId));
+            if (level != null) DreamSkySync.syncLevel(level); // 既に中にいる人に新しい sky を送る
+        }
+        return exists;
     }
 
     /**
@@ -212,8 +245,13 @@ public final class DreamDimensionManager {
         BORDER_LISTENERS.put(key, borderListener);
 
         MinecraftServerAccess.levels(server).put(key, level);
+        // サーバーが持つ「tick対象ワールド一覧のキャッシュ」を更新する(無いバージョンなら何もしない)。
+        // これを忘れると新ワールドが tick されず、ブロック変更がクライアントへ送られなくなる恐れがある
+        boolean marked = MinecraftServerAccess.markWorldsDirty(server);
         // 他のMod(ワールドロード時に何かを仕込むもの)へ通知
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+        // 実際に tick が回り始めたかを監視する(回らなければ ERROR ログで知らせる)
+        DreamTickWatchdog.track(server, key, marked);
 
         sugoinemui.LOGGER.info("[Dream] 夢ディメンションを読み込みました: {} ({})", key.location(), data.describe());
         return level;
@@ -325,8 +363,16 @@ public final class DreamDimensionManager {
      * DreamServerEvents が自動で呼ぶ。
      */
     public static void teleportToDream(ServerPlayer player, UUID dreamId, DreamData data) {
+        teleportToDream(player, dreamId, data, null);
+    }
+
+    /**
+     * 同上。status が null でなければ、移動の前に夢の現在ステータス(sky など)を置き換える。
+     * 移動後に PlayerChangedDimensionEvent で最新のステータスがそのプレイヤーへ同期される。
+     */
+    public static void teleportToDream(ServerPlayer player, UUID dreamId, DreamData data, @Nullable DreamStatus status) {
         MinecraftServer server = player.server;
-        ServerLevel level = getOrCreate(server, dreamId, data);
+        ServerLevel level = getOrCreate(server, dreamId, data, status);
 
         BlockPos spawn = ((DreamChunkGenerator) level.getChunkSource().getGenerator()).findSpawnPos();
         level.getChunk(spawn); // 移動前にチャンクを生成・読み込み(足元が無いまま落ちるのを防ぐ)
@@ -349,8 +395,15 @@ public final class DreamDimensionManager {
      * ワールド tick 中(ベッドで寝る処理など)から呼ぶ場合はこちらを使うこと。
      */
     public static void requestTeleportToDream(ServerPlayer player, UUID dreamId, DreamData data) {
+        requestTeleportToDream(player, dreamId, data, null);
+    }
+
+    /**
+     * 上と同じで、ステータス(sky など)も一緒に適用する版。
+     */
+    public static void requestTeleportToDream(ServerPlayer player, UUID dreamId, DreamData data, @Nullable DreamStatus status) {
         enqueue(server -> {
-            if (!player.isRemoved()) teleportToDream(player, dreamId, data);
+            if (!player.isRemoved()) teleportToDream(player, dreamId, data, status);
         });
     }
 
@@ -404,6 +457,7 @@ public final class DreamDimensionManager {
     public static void clearState() {
         PENDING.clear();
         BORDER_LISTENERS.clear();
+        DreamTickWatchdog.clear();
     }
 
     private static void requireServerThread(MinecraftServer server) {
