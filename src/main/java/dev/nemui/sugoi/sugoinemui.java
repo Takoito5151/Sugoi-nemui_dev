@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 import dev.nemui.sugoi.dream.content.DreamContent;
-import dev.nemui.sugoi.dream.world.DreamRegistries;
+import dev.nemui.sugoi.dream.registry.DreamRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.core.registries.BuiltInRegistries;

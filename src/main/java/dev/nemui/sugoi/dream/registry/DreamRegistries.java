@@ -1,6 +1,7 @@
-package dev.nemui.sugoi.dream.world;
+package dev.nemui.sugoi.dream.registry;
 
 import com.mojang.serialization.MapCodec;
+import dev.nemui.sugoi.dream.world.DreamChunkGenerator;
 import dev.nemui.sugoi.sugoinemui;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.chunk.ChunkGenerator;
